@@ -50,8 +50,7 @@ public class UserIAMCommandServiceImpl implements UserIAMCommandService {
             roles = List.of(defaultRole);
         } else {
             roles = stringRoles.stream()
-                    .map(r -> roleRepository.findByName(Roles.valueOf(r))
-                            .orElseThrow(() -> new RuntimeException("Role " + r + " not found")))
+                    .map(this::resolveRole)
                     .toList();
         }
 
@@ -84,7 +83,19 @@ public class UserIAMCommandServiceImpl implements UserIAMCommandService {
         var token = tokenService.generateToken(user.get().getUsername());
         return Optional.of(ImmutablePair.of(user.get(), token));
     }
-
+    private Role resolveRole(String roleName) {
+        var normalizedRoleName = roleName == null ? "" : roleName.trim().toUpperCase();
+        if (normalizedRoleName.equals("MUNICIPALIDAD")) {
+            normalizedRoleName = "MUNICIPALITY";
+        }
+        if (!normalizedRoleName.startsWith("ROLE_")) {
+            normalizedRoleName = "ROLE_" + normalizedRoleName;
+        }
+        var role = Roles.valueOf(normalizedRoleName);
+        final String resolvedRoleName = normalizedRoleName;
+        return roleRepository.findByName(role)
+                .orElseThrow(() -> new RuntimeException("Role " + resolvedRoleName + " not found"));
+    }
 
 
     // delete user
@@ -97,3 +108,5 @@ public class UserIAMCommandServiceImpl implements UserIAMCommandService {
         userRepository.deleteById(id);
     }
 }
+
+
